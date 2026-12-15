@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>批量网址打开器 · Batch URL Opener</title>
+<style>
+  :root{
+    --primary:#6366f1; --primary2:#8b5cf6; --pink:#ec4899;
+    --ink:#0f172a; --muted:#64748b; --line:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:52px 18px 30px;
+    background:
+      radial-gradient(900px 520px at 5% -8%, #dfe7ff 0%, transparent 62%),
+      radial-gradient(760px 520px at 100% -4%, #fce7f3 0%, transparent 58%),
+      linear-gradient(180deg,#f8faff 0%,#f3f6fc 100%);
+    overflow-x:hidden;
+  }
+  body::before,body::after{
+    content:"";position:fixed;border-radius:50%;filter:blur(90px);z-index:0;pointer-events:none;
+  }
+  body::before{width:340px;height:340px;background:rgba(129,140,248,.20);top:38%;left:-160px}
+  body::after{width:300px;height:300px;background:rgba(244,114,182,.16);bottom:-140px;right:-100px}
+  .wrap{max-width:920px;margin:0 auto;position:relative;z-index:1}
+
+  .hero{display:flex;align-items:center;gap:18px;margin-bottom:26px}
+  .logo{
+    width:62px;height:62px;flex:none;border-radius:19px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,#6366f1,#a855f7 58%,#ec4899);
+    box-shadow:0 14px 34px rgba(99,102,241,.32);
+  }
+  .logo svg{width:31px;height:31px}
+  .hero h1{font-size:31px;line-height:1.2;margin:0 0 7px;letter-spacing:-.6px}
+  .hero p{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+
+  .card{
+    background:rgba(255,255,255,.88);backdrop-filter:blur(16px);
+    border:1px solid rgba(255,255,255,.95);border-radius:26px;
+    box-shadow:0 26px 70px rgba(38,49,100,.12);padding:28px;
+  }
+  .tabs{display:flex;gap:7px;padding:6px;background:#f1f3f9;border-radius:16px;margin-bottom:24px}
+  .tab{
+    flex:1;border:0;background:transparent;padding:12px 10px;border-radius:12px;
+    font-size:15px;font-weight:650;color:#7b8497;cursor:pointer;transition:.22s;
+  }
+  .tab:hover{color:#4338ca}
+  .tab.active{background:#fff;color:var(--ink);box-shadow:0 6px 18px rgba(30,41,90,.10)}
+
+  .subtabs{display:inline-flex;gap:6px;padding:5px;background:#f8fafc;border:1px solid var(--line);border-radius:13px;margin-bottom:20px}
+  .subtab{
+    border:0;background:transparent;padding:9px 15px;border-radius:9px;
+    font-size:13px;font-weight:650;color:var(--muted);cursor:pointer;transition:.2s;
+  }
+  .subtab.active{background:linear-gradient(135deg,#eef2ff,#f5f3ff);color:#4f46e5;box-shadow:0 2px 8px rgba(99,102,241,.10)}
+
+  .field{margin-bottom:18px}
+  .field label{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13px;font-weight:700;margin-bottom:9px;color:#334155}
+  .field label span{font-weight:400;color:#98a2b3;font-size:12px}
+  input,textarea{
+    width:100%;border:1.5px solid var(--line);border-radius:14px;background:#fff;
+    padding:13px 15px;font-size:14px;color:var(--ink);outline:none;transition:.2s;font-family:inherit;
+  }
+  textarea{min-height:120px;resize:vertical;line-height:1.75}
+  input:focus,textarea:focus{border-color:#a5b4fc;box-shadow:0 0 0 4px rgba(99,102,241,.10)}
+  input::placeholder,textarea::placeholder{color:#adb7c8}
+  .hint{font-size:12px;color:#94a3b8;line-height:1.6;margin:-6px 0 16px}
+  .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .link-btn{border:0;background:none;color:#6366f1;font-size:13px;font-weight:650;cursor:pointer;padding:6px 9px;border-radius:8px;transition:.2s}
+  .link-btn:hover{background:#eef2ff}
+  .link-btn.danger{color:#e11d48}
+  .link-btn.danger:hover{background:#fff1f2}
+
+  .divider{height:1px;background:linear-gradient(90deg,transparent,#e2e8f0,transparent);margin:26px 0 22px}
+  .preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .preview-head h2{font-size:16px;margin:0}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .badge{background:#eef2ff;color:#4f46e5;font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px}
+  .badge.warn{background:#fff7ed;color:#c2410c}
+  .url-list{
+    list-style:none;margin:0;padding:0;max-height:320px;overflow:auto;
+    border:1px solid var(--line);border-radius:16px;background:#fbfcff;
+  }
+  .url-list li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #eef1f6;font-size:13px}
+  .url-list li:last-child{border-bottom:0}
+  .url-list li:hover{background:#f5f7ff}
+  .idx{flex:none;width:26px;height:26px;border-radius:8px;background:#eef2ff;color:#6366f1;font-size:11px;font-weight:750;display:grid;place-items:center}
+  .url-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#334155;text-decoration:none}
+  .url-text:hover{color:#4f46e5;text-decoration:underline}
+  .del{border:0;background:transparent;color:#cbd5e1;cursor:pointer;font-size:18px;line-height:1;padding:3px 7px;border-radius:7px;transition:.2s}
+  .del:hover{color:#e11d48;background:#fff1f2}
+  .empty{padding:36px 18px;text-align:center;color:#a1a9b8;font-size:13px}
+  .empty .big{font-size:26px;display:block;margin-bottom:8px;opacity:.65}
+
+  .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+  .btn{
+    border:0;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;
+    cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn-primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;box-shadow:0 10px 24px rgba(99,102,241,.28)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(99,102,241,.38)}
+  .btn-ghost{background:#fff;color:#475569;border:1.5px solid var(--line)}
+  .btn-ghost:hover{border-color:#c7d2fe;background:#f8faff}
+  .spacer{flex:1}
+  .interval{display:flex;align-items:center;gap:8px;font-size:13px;color:#64748b;font-weight:600}
+  select{border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;font-size:13px;background:#fff;color:#475569;outline:none;cursor:pointer}
+  select:focus{border-color:#a5b4fc}
+  .tip{margin:14px 0 0;font-size:12px;color:#94a3b8;line-height:1.7}
+  footer{text-align:center;margin-top:26px;color:#94a3b8;font-size:13px;letter-spacing:.4px}
+  .toast{
+    position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(20px);
+    background:#0f172a;color:#fff;padding:12px 20px;border-radius:12px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 12px 30px rgba(0,0,0,.22);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hidden{display:none !important}
+  @media(max-width:640px){
+    body{padding:30px 12px 24px}
+    .hero h1{font-size:25px}
+    .hero p{font-size:12px}
+    .logo{width:52px;height:52px;border-radius:16px}
+    .card{padding:20px;border-radius:21px}
+    .tab{font-size:13px;padding:10px 6px}
+    .btn{flex:1;justify-content:center}
+    .interval{width:100%;justify-content:space-between}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+      </div>
+      <div>
+        <h1>批量网址打开器</h1>
+        <p>整条网址直接粘贴，或用「前缀 + 后缀」快速拼出一批地址，一键全部打开。</p>
+      </div>
+    </header>
+
+    <main class="card">
+      <nav class="tabs" aria-label="模式切换">
+        <button class="tab active" data-mode="direct" type="button">① 多条网址</button>
+        <button class="tab" data-mode="compose" type="button">② 前缀组合</button>
+      </nav>
+
+      <section id="panel-direct">
+        <div class="field">
+          <label for="urlsInput">网址列表 <span>每行一个，也支持逗号 / 分号分隔</span></label>
+          <textarea id="urlsInput" spellcheck="false" placeholder="https://example.com/page1&#10;https://example.com/page2"></textarea>
+        </div>
+        <div class="hint">没有写 http:// 或 https:// 的，会自动补上 https://。重复网址会自动去重。</div>
+        <div class="row">
+          <button class="link-btn" id="sampleDirect" type="button">填入示例</button>
+          <button class="link-btn danger" id="clearDirect" type="button">清空</button>
+        </div>
+      </section>
+
+      <section id="panel-compose" class="hidden">
+        <div class="subtabs" aria-label="组合方式">
+          <button class="subtab active" data-sub="suffix" type="button">前缀 + 不同后缀</button>
+          <button class="subtab" data-sub="middle" type="button">前缀 + 不同中段 + 固定后缀</button>
+        </div>
+
+        <div class="field">
+          <label for="prefixInput">固定网址前缀 <span>例如 https://example.com/ 或 https://xx.com/search?q=</span></label>
+          <input id="prefixInput" type="text" spellcheck="false" placeholder="https://example.com/" />
+        </div>
+
+        <div id="wrap-middles" class="field hidden">
+          <label for="middlesInput">不同的网址中段 <span>每行一个</span></label>
+          <textarea id="middlesInput" spellcheck="false" style="min-height:96px" placeholder="news&#10;shop&#10;about"></textarea>
+        </div>
+
+        <div id="wrap-suffixes" class="field">
+          <label for="suffixesInput" id="suffixesLabel">不同的网址后缀 <span>每行一个</span></label>
+          <textarea id="suffixesInput" spellcheck="false" placeholder="page1.html&#10;page2.html"></textarea>
+        </div>
+
+        <div id="wrap-fixed" class="field hidden">
+          <label for="fixedSuffixInput">固定网址后缀 <span>所有网址共用</span></label>
+          <input id="fixedSuffixInput" type="text" spellcheck="false" placeholder=".html" />
+        </div>
+
+        <div class="hint" id="composeHint">拼接规则：前缀 + 后缀。需要路径分隔符时，请自行在前缀末尾或后缀开头写 “/”。</div>
+        <div class="row">
+          <button class="link-btn" id="sampleCompose" type="button">填入示例</button>
+          <button class="link-btn danger" id="clearCompose" type="button">清空</button>
+        </div>
+      </section>
+
+      <div class="divider"></div>
+
+      <section>
+        <div class="preview-head">
+          <h2>生成结果预览</h2>
+          <div class="badges">
+            <span class="badge" id="countBadge">0 个网址</span>
+            <span class="badge warn hidden" id="invalidBadge"></span>
+          </div>
+        </div>
+        <ul class="url-list" id="urlList"></ul>
+        <div class="actions">
+          <button class="btn btn-primary" id="openAll" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            一键打开全部
+          </button>
+          <button class="btn btn-ghost" id="openFirst" type="button">只开第一个</button>
+          <button class="btn btn-ghost" id="copyAll" type="button">复制全部</button>
+          <div class="spacer"></div>
+          <label class="interval">打开间隔
+            <select id="delaySel">
+              <option value="0">同时</option>
+              <option value="150">150 ms</option>
+              <option value="300" selected>300 ms</option>
+              <option value="600">600 ms</option>
+            </select>
+          </label>
+        </div>
+        <p class="tip">提示：浏览器可能拦截批量弹窗。若只打开了第一个，请点击地址栏右侧的「弹出窗口已拦截」图标，选择“允许此站点弹出窗口”，然后再点一次。快捷键 Ctrl / ⌘ + Enter 可直接打开全部。</p>
+      </section>
+    </main>
+
+    <footer>设计：陈专新&nbsp;&nbsp;&nbsp;微信：gongqizi0</footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const KEY = "batchUrlOpener.v1";
+
+  const defaults = {
+    mode: "direct",
+    sub: "suffix",
+    urls: "https://www.baidu.com\nhttps://www.qq.com",
+    prefix: "https://www.baidu.com/s?wd=",
+    middles: "AI工具\n提示词\n批量打开网址",
+    suffixes: "人工智能\n前端开发\n效率工具",
+    fixedSuffix: ".html",
+    delay: "300"
+  };
+
+  let state = Object.assign({}, defaults);
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && typeof saved === "object") state = Object.assign({}, defaults, saved);
+  } catch (e) {}
+
+  let excluded = new Set();
+  let toastTimer = null;
+
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function toast(msg){
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+  function splitItems(text){
+    return String(text || "").split(/[\n,，;；]+/).map(s => s.trim()).filter(Boolean);
+  }
+  function normalize(raw){
+    let u = String(raw || "").trim();
+    if (!u) return null;
+    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    try {
+      const p = new URL(u);
+      if (!p.hostname || !/^https?:$/.test(p.protocol)) return null;
+      return u;
+    } catch (e) { return null; }
+  }
+
+  function collect(){
+    let raw = [];
+    if (state.mode === "direct") {
+      raw = splitItems(state.urls);
+    } else if (state.sub === "suffix") {
+      const p = state.prefix.trim();
+      raw = splitItems(state.suffixes).map(s => p + s);
+    } else {
+      const p = state.prefix.trim(), sx = state.fixedSuffix.trim();
+      raw = splitItems(state.middles).map(s => p + s + sx);
+    }
+    const urls = [], seen = new Set();
+    let invalid = 0, dup = 0;
+    for (const item of raw) {
+      const u = normalize(item);
+      if (!u) { invalid++; continue; }
+      if (seen.has(u)) { dup++; continue; }
+      seen.add(u);
+      if (excluded.has(u)) { dup++; continue; }
+      urls.push(u);
+    }
+    return { urls, invalid, dup };
+  }
+
+  function render(){
+    const { urls, invalid } = collect();
+    $("countBadge").textContent = urls.length + " 个网址";
+    const ib = $("invalidBadge");
+    if (invalid > 0) { ib.textContent = invalid + " 条无效"; ib.classList.remove("hidden"); }
+    else ib.classList.add("hidden");
+
+    if (!urls.length) {
+      $("urlList").innerHTML = '<li class="empty"><span class="big">🔗</span>还没有网址，在上方输入内容后这里会自动生成预览</li>';
+      return;
+    }
+    $("urlList").innerHTML = urls.map((u, i) =>
+      '<li><span class="idx">' + String(i + 1).padStart(2, "0") + '</span>' +
+      '<a class="url-text" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(u) + '">' + esc(u) + '</a>' +
+      '<button class="del" type="button" data-url="' + esc(u) + '" title="从本次列表中移除">×</button></li>'
+    ).join("");
+  }
+
+  function openOne(url){
+    const a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    try { a.click(); } catch (e) { window.open(url, "_blank"); }
+    setTimeout(() => a.remove(), 1500);
+  }
+  function openAll(){
+    const urls = collect().urls;
+    if (!urls.length) { toast("请先输入至少一个有效网址"); return; }
+    const gap = Number(state.delay) || 0;
+    urls.forEach((u, i) => {
+      if (i === 0 || gap === 0) openOne(u);
+      else setTimeout(() => openOne(u), i * gap);
+    });
+    toast("已尝试打开 " + urls.length + " 个网址" + (gap ? "，间隔 " + gap + " ms" : ""));
+  }
+  async function copyAll(){
+    const urls = collect().urls;
+    if (!urls.length) { toast("没有可复制的网址"); return; }
+    const text = urls.join("\n");
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (err) {}
+      ta.remove();
+    }
+    toast("已复制 " + urls.length + " 个网址到剪贴板");
+  }
+
+  function bind(id, key){
+    const el = $(id);
+    el.value = state[key] || "";
+    el.addEventListener("input", () => {
+      state[key] = el.value;
+      excluded = new Set();
+      save(); render();
+    });
+  }
+  bind("urlsInput", "urls");
+  bind("prefixInput", "prefix");
+  bind("middlesInput", "middles");
+  bind("suffixesInput", "suffixes");
+  bind("fixedSuffixInput", "fixedSuffix");
+
+  function applyMode(){
+    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode));
+    $("panel-direct").classList.toggle("hidden", state.mode !== "direct");
+    $("panel-compose").classList.toggle("hidden", state.mode !== "compose");
+    document.querySelectorAll(".subtab").forEach(b => b.classList.toggle("active", b.dataset.sub === state.sub));
+    const isMiddle = state.sub === "middle";
+    $("wrap-middles").classList.toggle("hidden", !isMiddle);
+    $("wrap-suffixes").classList.toggle("hidden", isMiddle);
+    $("wrap-fixed").classList.toggle("hidden", !isMiddle);
+    $("suffixesLabel").innerHTML = isMiddle ? "不同的网址后缀" : "不同的网址后缀 <span>每行一个</span>";
+    $("composeHint").textContent = isMiddle
+      ? "拼接规则：前缀 + 中段 + 固定后缀。需要路径分隔符时，请自行在前缀末尾、中段开头或后缀开头写 “/”。"
+      : "拼接规则：前缀 + 后缀。需要路径分隔符时，请自行在前缀末尾或后缀开头写 “/”。";
+    excluded = new Set();
+    render();
+  }
+
+  document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+    state.mode = b.dataset.mode; save(); applyMode();
+  }));
+  document.querySelectorAll(".subtab").forEach(b => b.addEventListener("click", () => {
+    state.sub = b.dataset.sub; save(); applyMode();
+  }));
+
+  $("delaySel").value = state.delay;
+  $("delaySel").addEventListener("change", e => { state.delay = e.target.value; save(); });
+
+  $("sampleDirect").addEventListener("click", () => {
+    state.urls = defaults.urls; $("urlsInput").value = state.urls;
+    excluded = new Set(); save(); render(); toast("已填入示例");
+  });
+  $("clearDirect").addEventListener("click", () => {
+    state.urls = ""; $("urlsInput").value = "";
+    excluded = new Set(); save(); render();
+  });
+  $("sampleCompose").addEventListener("click", () => {
+    state.prefix = defaults.prefix; state.middles = defaults.middles;
+    state.suffixes = defaults.suffixes; state.fixedSuffix = defaults.fixedSuffix;
+    $("prefixInput").value = state.prefix; $("middlesInput").value = state.middles;
+    $("suffixesInput").value = state.suffixes; $("fixedSuffixInput").value = state.fixedSuffix;
+    excluded = new Set(); save(); render(); toast("已填入示例");
+  });
+  $("clearCompose").addEventListener("click", () => {
+    state.prefix = ""; state.middles = ""; state.suffixes = ""; state.fixedSuffix = "";
+    $("prefixInput").value = ""; $("middlesInput").value = "";
+    $("suffixesInput").value = ""; $("fixedSuffixInput").value = "";
+    excluded = new Set(); save(); render();
+  });
+
+  $("urlList").addEventListener("click", e => {
+    const btn = e.target.closest(".del");
+    if (!btn) return;
+    excluded.add(btn.dataset.url);
+    render(); toast("已从本次列表移除，可重新输入恢复");
+  });
+
+  $("openAll").addEventListener("click", openAll);
+  $("openFirst").addEventListener("click", () => {
+    const urls = collect().urls;
+    if (!urls.length) { toast("请先输入至少一个有效网址"); return; }
+    openOne(urls[0]); toast("已打开第一个网址");
+  });
+  $("copyAll").addEventListener("click", copyAll);
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); openAll(); }
+  });
+
+  applyMode();
+})();
+</script>
+</body>
+</html>
